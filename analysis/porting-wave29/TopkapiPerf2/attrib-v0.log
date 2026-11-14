@@ -1,0 +1,6 @@
+v0exp0-ring/vk-user-nofg: gpu total=14.9857 scene=12.9967 shadow=0.0 opaque=6.4019 water=None cpu=1.2268 render=0.4135 frame=15.6216
+v0exp0-ring sclk median MHz: 2760 n=222
+v0exp1-ring/vk-user-nofg: gpu total=9.336 scene=7.3357 shadow=0.0001 opaque=7.1162 water=None cpu=1.0195 render=0.3669 frame=9.6369
+v0exp1-ring sclk median MHz: 2714 n=222
+v0exp64-ring/vk-user-nofg: gpu total=13.297 scene=11.3064 shadow=0.0 opaque=6.375 water=None cpu=1.1866 render=0.4107 frame=13.8253
+v0exp64-ring sclk median MHz: 2738 n=223

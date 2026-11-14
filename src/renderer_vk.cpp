@@ -54,8 +54,10 @@ struct Frame {Matrix4 vp,light;std::array<float,4> eye,sun,params,viewport,ambie
 static_assert(sizeof(Frame)==1680 && offsetof(Frame,ocean_shore)==1648 && offsetof(Frame,ocean_bed)==1664 && offsetof(Frame,previous_vp)==288 && offsetof(Frame,source_time)==432 && offsetof(Frame,jitter)==448 && offsetof(Frame,far_light)==464 && offsetof(Frame,shadow_params)==528 && offsetof(Frame,wind)==544 &&
               offsetof(Frame,ground_mark_info)==592 && offsetof(Frame,ground_marks)==624 && kMaxGroundMarks==64);
 // previous_model: last frame's model matrix (scene.vert motion vectors only; other shaders declare the 128-byte prefix).
-struct Draw {Matrix4 model;std::array<float,4> color,flags,extra,scroll;Matrix4 previous_model;};
-static_assert(sizeof(Draw)==192 && offsetof(Draw,scroll)==112 && offsetof(Draw,previous_model)==128);
+// layer: NONCANONICAL wave 29 hidden blended layers (lighting.glsl IKV_LAYERED): x the draw's ordinal in the alpha list
+// (1..4095), y 1 when the draw takes part (scene_layer.frag records it, scene_rt_layered.frag tests it).
+struct Draw {Matrix4 model;std::array<float,4> color,flags,extra,scroll;Matrix4 previous_model;std::array<float,4> layer;};
+static_assert(sizeof(Draw)==208 && offsetof(Draw,scroll)==112 && offsetof(Draw,previous_model)==128 && offsetof(Draw,layer)==192);
 // Skinned meshes write staging[frame slot] on the host; the copy into vertices is recorded into that frame (upload).
 // previous: the pose the last frame drew (motion vectors; swapped with vertices on upload); previous_stale: previous
 // still differs from vertices.
@@ -85,9 +87,21 @@ class VulkanRenderer final:public Renderer {
  // lighting.glsl kWaterPipeline, so every other draw's pipeline compiles without the water/wind-sea/foam code.
  VkPipeline water_pipeline_=VK_NULL_HANDLE,water_double_=VK_NULL_HANDLE;
  bool prepass_=false;
+// NONCANONICAL wave 29 (TopkapiPerf2) hidden blended layers, guided RT (layered_: denoise + geometryShader for
+// gl_PrimitiveID + fragmentStoresAndAtomics; IKV_RT_LAYERS=0 turns it off): blended alpha-tested draws (foliage, grass)
+// write no depth and draw back to front per draw but in primitive order within one, so every leaf layer over a pixel
+// paid for its Sun, GI and reflection rays. Before the alpha list, layer_pipeline_* (scene_layer.frag) records per pixel
+// in layer_keys_ the largest API-order key (alpha-list ordinal << 20 | primitive) among fragments with alpha 1; such a
+// fragment replaces every attachment (colour blend SRC_ALPHA/ONE_MINUS_SRC_ALPHA, the other locations overwrite), so
+// alpha_/alpha_double_ (scene_rt_layered.frag) discard fragments with a smaller key before any ray. Same image.
+bool layered_=false;Image layer_keys_;VkDescriptorSetLayout layer_layout_=VK_NULL_HANDLE;VkDescriptorPool layer_pool_=VK_NULL_HANDLE;
+VkDescriptorSet layer_set_=VK_NULL_HANDLE;VkPipeline layer_pipeline_=VK_NULL_HANDLE,layer_double_=VK_NULL_HANDLE;
+bool layer_keys_ready_=false; // layer_keys_ is in GENERAL (first clear done since create_targets)
  // NONCANONICAL wave 28 (horizon frame rate): guided-RT pixels beyond this view depth (units) trace their stochastic GI and
  // reflection rays once in 16 frames, the resolve fills the rest (lighting.glsl `indirect`, temporal.frag).
- float sparse_indirect_depth_=100.f;
+float sparse_indirect_depth_=100.f;
+float rt_experiment_=0; // IKV_RT_EXP: temporary wave 29 attribution bitmask (lighting.glsl), shadow_params.w
+float layer_alpha_=1; // TEMP IKV_RT_LAYER_ALPHA: covering alpha of the hidden-layer prepass (shadow_params.z)
  // shadow_ready_: the atlas was cleared once since create_targets (modes that never sample it skip the pass after that).
  bool shadow_ready_=false;
  VkSampler shadow_compare_=VK_NULL_HANDLE; // binding 5 sampler2DShadow: bilinear depth compare (hardware PCF) when supported
@@ -135,8 +149,11 @@ VkFramebuffer atrous_fb_[2][2]{};VkDescriptorSet atrous_sets_[2][3]{}; // [slot]
  // marks. timed_[slot]: that slot's last frame wrote them.
  // NONCANONICAL wave 29: mark_opaque/mark_alpha/mark_particles split the scene pass (opaqueMs, alphaMs incl. the water copy,
  // particleMs) after the existing names, so older parsers keep their fields.
- enum TimingMark:unsigned {mark_begin,mark_upload,mark_rt_update,mark_shadow,mark_scene_begin,mark_prepass,mark_scene_end,
-     mark_denoise,mark_glow,mark_fsr,mark_post,mark_end,mark_opaque,mark_alpha,mark_particles,timing_marks};
+// NONCANONICAL wave 29 (TopkapiPerf2): mark_flow/mark_interpolate/mark_hud split presentCopyMs under frame generation
+// (flowMs: optical flow, interpolateMs: frame interpolation, hudMs: HUD composites; the real-frame copy is the rest).
+enum TimingMark:unsigned {mark_begin,mark_upload,mark_rt_update,mark_shadow,mark_scene_begin,mark_prepass,mark_scene_end,
+    mark_denoise,mark_glow,mark_fsr,mark_post,mark_end,mark_opaque,mark_alpha,mark_particles,mark_flow,mark_interpolate,mark_hud,
+    mark_layers,timing_marks}; // mark_layers: layerMs = leading water + hidden-layer key prepass + pass break (part of alphaMs)
  VkQueryPool timing_pool_=VK_NULL_HANDLE;float timestamp_period_=0;bool timed_[2]{};std::array<double,timing_marks> timing_sum_{};unsigned timing_count_=0;
  unsigned timing_slot_=0;
  void mark(TimingMark m,VkPipelineStageFlagBits stage=VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT){if(timing_pool_)vkCmdWriteTimestamp(command_,stage,timing_pool_,timing_slot_*timing_marks+m);}
@@ -425,9 +442,10 @@ VkFramebuffer atrous_fb_[2][2]{};VkDescriptorSet atrous_sets_[2][3]{}; // [slot]
      barrier(c,g.handle,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_GENERAL,0,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,
          VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
      constexpr VkImageUsageFlags output_usage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-     fsr_->interpolate({c,{output_.handle,output_.format,extent_,output_usage},
-         {g.handle,g.format,extent_,output_usage|VK_IMAGE_USAGE_STORAGE_BIT},frame_ms,options_.camera.near_plane,
-         options_.camera.far_plane,options_.camera.fov*.017453292519943295f,reset,++generation_frame_});
+    fsr_->interpolate({c,{output_.handle,output_.format,extent_,output_usage},
+        {g.handle,g.format,extent_,output_usage|VK_IMAGE_USAGE_STORAGE_BIT},frame_ms,options_.camera.near_plane,
+        options_.camera.far_plane,options_.camera.fov*.017453292519943295f,reset,++generation_frame_,[&]{mark(mark_flow);}});
+    mark(mark_interpolate);
      constexpr VkAccessFlags hud_access=VK_ACCESS_COLOR_ATTACHMENT_READ_BIT|VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT|VK_ACCESS_TRANSFER_READ_BIT;
      constexpr VkPipelineStageFlags hud_stages=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT|VK_PIPELINE_STAGE_TRANSFER_BIT;
      barrier(c,g.handle,VK_IMAGE_LAYOUT_GENERAL,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,VK_ACCESS_SHADER_WRITE_BIT,hud_access,
@@ -439,7 +457,8 @@ VkFramebuffer atrous_fb_[2][2]{};VkDescriptorSet atrous_sets_[2][3]{}; // [slot]
          bind_set(post_sets_[current]);
          vkCmdBindPipeline(c,VK_PIPELINE_BIND_POINT_GRAPHICS,hud_pipeline_);vkCmdDraw(c,3,1,0,0);
          vkCmdEndRenderPass(c);
-     }
+    }
+    mark(mark_hud);
      barrier(c,r.handle,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,0,VK_ACCESS_TRANSFER_WRITE_BIT,
          VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT);
      VkImageCopy copy{};copy.srcSubresource=copy.dstSubresource={VK_IMAGE_ASPECT_COLOR_BIT,0,0,1};
@@ -771,7 +790,7 @@ Buffer upload_buffer(const void* data,VkDeviceSize bytes,VkBufferUsageFlags usag
  VkShaderModule shader(const char* name){auto words=shader_bytes(name);VkShaderModuleCreateInfo c{};c.sType=VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;c.codeSize=words.size()*4;c.pCode=words.data();VkShaderModule module;checked(vkCreateShaderModule(device_,&c,nullptr,&module),"create shader module");return module;}
 VkPipeline pipeline(const char* vert,const char* frag,VkRenderPass pass,bool mesh,bool alpha,
                     bool depth,bool shadow,bool double_sided=false,bool depth_write=true,std::optional<ParticleBlend> particle={},
-                    bool contour=false,bool glow_composite=false,bool water=false) {
+                   bool contour=false,bool glow_composite=false,bool water=false,bool color_writes=true) {
      progress();
      // frag null: depth only (no fragment stage, no colour writes): depth prepass and opaque shadow casters.
      VkShaderModule v=shader(vert),f=VK_NULL_HANDLE;VkPipeline result=VK_NULL_HANDLE;
@@ -844,7 +863,7 @@ VkPipeline pipeline(const char* vert,const char* frag,VkRenderPass pass,bool mes
         }
         // Without independentBlend (enabled only for denoise/FSR) every location past 0 is VK_ATTACHMENT_UNUSED.
         if(!(denoise_enabled_||fsr_supported_))std::fill(blends.begin()+1,blends.end(),blends[0]);
-        if(!frag)for(auto& b:blends)b.colorWriteMask=0;
+       if(!frag||!color_writes)for(auto& b:blends)b.colorWriteMask=0; // color_writes false: scene_layer.frag key prepass
          VkPipelineColorBlendStateCreateInfo blending{};blending.sType=VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
          blending.attachmentCount=shadow?0:static_cast<std::uint32_t>(colors_of(pass).size());
          blending.pAttachments=shadow?nullptr:blends.data();
@@ -982,13 +1001,20 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      physical_rt_=rt_enabled_&&!original_lighting_&&options_.rt_style==RtStyle::physical;
      const char* denoise=SDL_getenv("IKV_RT_DENOISE");
      denoise_enabled_=rt_enabled_&&!original_lighting_&&(!denoise||std::strcmp(denoise,"0"));
+    // Benchmark knob (wave 29): IKV_VSYNC=0 presents MAILBOX when offered, so a 60 Hz virtual output does not halve the
+    // frame-generation render rate and with it the GPU clock (GPU timings then compare at full load).
+    if(const char* v=SDL_getenv("IKV_VSYNC"))options_.vsync=std::strcmp(v,"0")!=0;
      // A/B knob: IKV_RT_SPARSE_GI=0 traces every pixel's indirect rays; a positive value moves the start depth.
-     if(const char* sparse=SDL_getenv("IKV_RT_SPARSE_GI"))sparse_indirect_depth_=std::max(0.f,std::strtof(sparse,nullptr));
-     VkPhysicalDeviceFeatures available{};vkGetPhysicalDeviceFeatures(physical_,&available);
+    if(const char* sparse=SDL_getenv("IKV_RT_SPARSE_GI"))sparse_indirect_depth_=std::max(0.f,std::strtof(sparse,nullptr));
+    if(const char* e=SDL_getenv("IKV_RT_EXP"))rt_experiment_=float(std::strtoul(e,nullptr,10));
+    if(const char* a=SDL_getenv("IKV_RT_LAYER_ALPHA"))layer_alpha_=std::strtof(a,nullptr);
+    VkPhysicalDeviceFeatures available{};vkGetPhysicalDeviceFeatures(physical_,&available);
+    const char* layers=SDL_getenv("IKV_RT_LAYERS"); // A/B knob: 0 shades every blended layer (wave 29 hidden layers off)
+    layered_=denoise_enabled_&&available.geometryShader&&available.fragmentStoresAndAtomics&&(!layers||std::strcmp(layers,"0"));
      if(denoise_enabled_&&!available.independentBlend)
          throw std::runtime_error("Vulkan guided RT denoise requires independentBlend");
      VkPhysicalDeviceProperties props;vkGetPhysicalDeviceProperties(physical_,&props);
-     if(props.limits.maxPushConstantsSize<sizeof(Draw))throw std::runtime_error("Vulkan device push constants are smaller than 192 bytes");
+    if(props.limits.maxPushConstantsSize<sizeof(Draw))throw std::runtime_error("Vulkan device push constants are smaller than 208 bytes");
      // FSR's features are enabled whenever supported, so Ayarlar can switch the upscaler without a new device.
      const char* fsr_missing=available.independentBlend?nullptr:"independentBlend unavailable";
      fsr_supported_=!fsr_missing&&Fsr3Upscaler::supported(physical_,&fsr_missing);
@@ -1048,7 +1074,8 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      dc.enabledExtensionCount=de_count;dc.ppEnabledExtensionNames=de.data();
      timing_features.pNext=rt_enabled_?&bda:nullptr;
      dc.pNext=present_timing_?static_cast<void*>(&id_features):rt_enabled_?static_cast<void*>(&bda):nullptr;
-     VkPhysicalDeviceFeatures enabled{};enabled.independentBlend=denoise_enabled_||fsr_supported_;
+    VkPhysicalDeviceFeatures enabled{};enabled.independentBlend=denoise_enabled_||fsr_supported_;
+    enabled.geometryShader=enabled.fragmentStoresAndAtomics=layered_; // gl_PrimitiveID in scene_layer/scene_rt_layered.frag
      // Authored DXT1/3/5 stay compressed on the GPU when BC1/2/3 sample with linear filtering (upload_texture).
      bc_supported_=available.textureCompressionBC;
      for(const auto format:{VK_FORMAT_BC1_RGBA_UNORM_BLOCK,VK_FORMAT_BC2_UNORM_BLOCK,VK_FORMAT_BC3_UNORM_BLOCK}) {
@@ -1129,7 +1156,7 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      VkDescriptorSetLayoutCreateInfo lc{};lc.sType=VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
      lc.bindingCount=binding_count;lc.pBindings=bindings.data();
      checked(vkCreateDescriptorSetLayout(device_,&lc,nullptr,&set_layout_),"material descriptor layout");
-     std::array<VkDescriptorSetLayout,2> layouts{set_layout_,VK_NULL_HANDLE};
+    std::array<VkDescriptorSetLayout,3> layouts{set_layout_,VK_NULL_HANDLE,VK_NULL_HANDLE};
      if(rt_enabled_) {
          VkDescriptorSetLayoutBinding rbindings[3]{
              {0,VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr},
@@ -1141,7 +1168,18 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      }
      VkPushConstantRange push{VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,0,sizeof(Draw)};
      VkPipelineLayoutCreateInfo pl{};pl.sType=VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-     pl.setLayoutCount=rt_enabled_?2:1;pl.pSetLayouts=layouts.data();pl.pushConstantRangeCount=1;pl.pPushConstantRanges=&push;
+    if(layered_) { // set 2: the hidden-layer key image (lighting.glsl layerKeys)
+        VkDescriptorSetLayoutBinding binding{0,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_FRAGMENT_BIT,nullptr};
+        lc.bindingCount=1;lc.pBindings=&binding;
+        checked(vkCreateDescriptorSetLayout(device_,&lc,nullptr,&layer_layout_),"layer descriptor layout");
+        layouts[2]=layer_layout_;
+        VkDescriptorPoolSize size{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1};
+        VkDescriptorPoolCreateInfo layer_pool_info{};layer_pool_info.sType=VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        layer_pool_info.maxSets=1;layer_pool_info.poolSizeCount=1;layer_pool_info.pPoolSizes=&size;
+        checked(vkCreateDescriptorPool(device_,&layer_pool_info,nullptr,&layer_pool_),"layer descriptor pool");
+        layer_set_=allocate_set(layer_layout_,layer_pool_);
+    }
+    pl.setLayoutCount=layered_?3:rt_enabled_?2:1;pl.pSetLayouts=layouts.data();pl.pushConstantRangeCount=1;pl.pPushConstantRanges=&push;
      checked(vkCreatePipelineLayout(device_,&pl,nullptr,&pipeline_layout_),"pipeline layout");
      const auto align=std::max<VkDeviceSize>(1,props.limits.minUniformBufferOffsetAlignment);
      uniform_stride_=static_cast<std::uint32_t>((sizeof(Frame)+align-1)/align*align);
@@ -1173,7 +1211,7 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      for(auto* p:{&opaque_,&alpha_,&shadow_pipeline_,&post_pipeline_,&overlay_pipeline_,&hud_pipeline_,
                  &opaque_double_,&alpha_double_,&shadow_double_,&temporal_pipeline_,&contour_pipeline_,&glow_pipeline_,&glow_composite_pipeline_,
                  &shadow_depth_,&shadow_depth_double_,&prepass_pipeline_,&prepass_double_,&opaque_prepassed_,&opaque_prepassed_double_,
-                 &water_pipeline_,&water_double_}) {
+                &water_pipeline_,&water_double_,&layer_pipeline_,&layer_double_}) {
          if(*p)vkDestroyPipeline(device_,*p,nullptr);
          *p=VK_NULL_HANDLE;
      }
@@ -1196,7 +1234,8 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
     generating_=false;
     fsr_.reset();destroy(motion_);destroy(reactive_);destroy(fsr_output_);
     for(auto* i:{&rt_diffuse_,&rt_reflection_,&diffuse_history_[0],&diffuse_history_[1],&reflection_history_[0],&reflection_history_[1]})destroy(*i);
-    for(auto& i:atrous_)destroy(i);
+   for(auto& i:atrous_)destroy(i);
+   destroy(layer_keys_);layer_keys_ready_=false;
      for(auto s:present_semaphores_)vkDestroySemaphore(device_,s,nullptr);
      present_semaphores_.clear();swap_images_.clear();
      if(swapchain_)vkDestroySwapchainKHR(device_,swapchain_,nullptr);
@@ -1306,6 +1345,13 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
             *i=image(render_extent_.width,render_extent_.height,VK_FORMAT_R16G16B16A16_SFLOAT,hdr_usage);
          temporal_pass_=render_pass(temporal_colors_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,false);
      }
+    if(layered_) { // GENERAL from the first frame's clear (render); set 2 binding 0
+        layer_keys_=image(render_extent_.width,render_extent_.height,VK_FORMAT_R32_UINT,VK_IMAGE_USAGE_STORAGE_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT);
+        VkDescriptorImageInfo info{VK_NULL_HANDLE,layer_keys_.view,VK_IMAGE_LAYOUT_GENERAL};
+        VkWriteDescriptorSet write{};write.sType=VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;write.dstSet=layer_set_;write.dstBinding=0;
+        write.descriptorCount=1;write.descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;write.pImageInfo=&info;
+        vkUpdateDescriptorSets(device_,1,&write,0,nullptr);
+    }
      if(motion_vectors_)motion_=image(render_extent_.width,render_extent_.height,VK_FORMAT_R16G16_SFLOAT,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
      if(fsr_) {
          reactive_=image(render_extent_.width,render_extent_.height,VK_FORMAT_R8_UNORM,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
@@ -1360,12 +1406,18 @@ VkRenderPass render_pass(std::span<const VkFormat> colors,VkImageLayout final,bo
      std::array post_views{output_.view};post_fb_=framebuffer(post_pass_,post_views,extent_);
      const char* scene_shader=denoise_enabled_?"scene_rt_guided.frag":rt_enabled_?"scene_rt.frag":"scene.frag";
      opaque_=pipeline("scene.vert",scene_shader,scene_pass_,true,false,true,false);
-     alpha_=pipeline("scene.vert",scene_shader,scene_pass_,true,true,true,false);
+    // Blended draws test hidden layers with scene_rt_layered.frag (layered_; only draws with Draw::layer.y take part).
+    const char* alpha_shader=layered_?"scene_rt_layered.frag":scene_shader;
+    alpha_=pipeline("scene.vert",alpha_shader,scene_pass_,true,true,true,false);
+    if(layered_) { // the key prepass: depth test against the opaque depth, no attachment writes
+        layer_pipeline_=pipeline("scene.vert","scene_layer.frag",scene_pass_,true,true,true,false,false,true,{},false,false,false,false);
+        layer_double_=pipeline("scene.vert","scene_layer.frag",scene_pass_,true,true,true,false,true,true,{},false,false,false,false);
+    }
      shadow_pipeline_=pipeline("shadow.vert","shadow.frag",shadow_pass_,true,false,true,true);
      opaque_double_=pipeline("scene.vert",scene_shader,scene_pass_,true,false,true,false,true);
      water_pipeline_=pipeline("scene.vert",scene_shader,scene_pass_,true,false,true,false,false,true,{},false,false,true);
      water_double_=pipeline("scene.vert",scene_shader,scene_pass_,true,false,true,false,true,true,{},false,false,true);
-     alpha_double_=pipeline("scene.vert",scene_shader,scene_pass_,true,true,true,false,true);
+    alpha_double_=pipeline("scene.vert",alpha_shader,scene_pass_,true,true,true,false,true);
      shadow_double_=pipeline("shadow.vert","shadow.frag",shadow_pass_,true,false,true,true,true);
      shadow_depth_=pipeline("shadow.vert",nullptr,shadow_pass_,true,false,true,true);
      shadow_depth_double_=pipeline("shadow.vert",nullptr,shadow_pass_,true,false,true,true,true);
@@ -1776,15 +1828,26 @@ void record_geometry_uploads(SceneSet& set) {
      if(!prepass_||!item.visible||item.sky||item.alpha||item.ocean)return false;
      return item.material>=scene.materials.size()||!(scene.materials[item.material].alpha_cutoff>0);
  }
- // items: a slice of set.draws. casters: the shadow cascade's light volume, with near-clamped casters retained.
- // prepass: the depth-only pass over the prepassed() items.
- void draw_scene(VkCommandBuffer c,bool shadow,const SceneSet& set,std::span<const DrawItem> items,
-                 const FrustumPlanes* casters=nullptr,const Matrix4* light_vp=nullptr,bool prepass=false) {
-     const Scene& scene=*set.scene;const auto& material_usage_=set.material_usage;const auto& material_sets_=set.material_sets;
-     if(rt_enabled_&&!shadow&&!prepass)vkCmdBindDescriptorSets(c,VK_PIPELINE_BIND_POINT_GRAPHICS,pipeline_layout_,1,1,&set.rt_set,0,nullptr);
-     // draws are sorted by pass, then distance: skip rebinding an unchanged pipeline, material set and mesh buffers.
-     VkPipeline bound_pipeline=VK_NULL_HANDLE;VkDescriptorSet bound_set=VK_NULL_HANDLE;std::uint32_t bound_mesh=UINT32_MAX;
-     for(const auto& item:items) {
+// Hidden-layer candidates (layered_): blended alpha-tested draws (lighting.glsl extra.w 1/1.5 with a cutoff: foliage,
+// grass, decals) whose key fits ordinal << 20 | primitive.
+bool layer_participates(const DrawItem& item,const Draw& draw,const SceneSet& set,std::size_t ordinal)const {
+    if(!item.alpha||item.sky||item.ocean||item.water||!(draw.flags[3]>0)||draw.extra[3]<1||draw.extra[3]>=2||ordinal>=4096)return false;
+    const auto& g=set.geometry[item.mesh];
+    return (item.waves?g.wave_count:g.count)/3<(1u<<20);
+}
+// items: a slice of set.draws. casters: the shadow cascade's light volume, with near-clamped casters retained.
+// prepass: the depth-only pass over the prepassed() items.
+// layer_origin (layered_): the alpha list's first item; its blended alpha-tested draws carry Draw::layer (ordinal from
+// there). layer_keys: only those draws, with the scene_layer.frag key pipelines (NONCANONICAL wave 29 hidden layers).
+void draw_scene(VkCommandBuffer c,bool shadow,const SceneSet& set,std::span<const DrawItem> items,
+                const FrustumPlanes* casters=nullptr,const Matrix4* light_vp=nullptr,bool prepass=false,
+                const DrawItem* layer_origin=nullptr,bool layer_keys=false) {
+    const Scene& scene=*set.scene;const auto& material_usage_=set.material_usage;const auto& material_sets_=set.material_sets;
+    if(rt_enabled_&&!shadow&&!prepass)vkCmdBindDescriptorSets(c,VK_PIPELINE_BIND_POINT_GRAPHICS,pipeline_layout_,1,1,&set.rt_set,0,nullptr);
+    if(layered_&&!shadow&&!prepass)vkCmdBindDescriptorSets(c,VK_PIPELINE_BIND_POINT_GRAPHICS,pipeline_layout_,2,1,&layer_set_,0,nullptr);
+    // draws are sorted by pass, then distance: skip rebinding an unchanged pipeline, material set and mesh buffers.
+    VkPipeline bound_pipeline=VK_NULL_HANDLE;VkDescriptorSet bound_set=VK_NULL_HANDLE;std::uint32_t bound_mesh=UINT32_MAX;
+    for(const auto& item:items) {
         // Shadow pass (enhanced raster only): source ocean casts none; off-camera casters still need light-volume culling.
         if(shadow) {
             if(item.sky||item.ocean||(casters&&!sphere_visible(*casters,item.model,set.geometry[item.mesh].bounds)))continue;
@@ -1796,14 +1859,20 @@ void record_geometry_uploads(SceneSet& set) {
                  throw std::runtime_error("scene draw references an unbound dormant material: "+std::to_string(item.material));
          }
          const Material* material=item.material<scene.materials.size()?&scene.materials[item.material]:nullptr;
-         const Draw draw=scene_draw(item,material,shadow,light_vp);
+        Draw draw=scene_draw(item,material,shadow,light_vp);
+        if(layer_origin&&layered_&&!shadow&&!prepass) {
+            const auto ordinal=std::size_t(&item-layer_origin)+1;
+            if(layer_participates(item,draw,set,ordinal))draw.layer={float(ordinal),1,0,0};
+            else if(layer_keys)continue;
+        }
          bool double_sided=material&&material->double_sided;
          const unsigned variant=(double_sided?2:0)+(item.alpha?1:0);
          auto selected=shadow?(draw.flags[3]>0?(double_sided?shadow_double_:shadow_pipeline_):(double_sided?shadow_depth_double_:shadow_depth_)):
              prepass?(double_sided?prepass_double_:prepass_pipeline_):
              item.sky?sky_pipeline_[variant]:
              item.water?(double_sided?water_double_:water_pipeline_):
-             item.alpha?(double_sided?alpha_double_:alpha_):
+            layer_keys?(double_sided?layer_double_:layer_pipeline_):
+            item.alpha?(double_sided?alpha_double_:alpha_):
              prepassed(scene,item)?(double_sided?opaque_prepassed_double_:opaque_prepassed_):(double_sided?opaque_double_:opaque_);
          if(selected!=bound_pipeline){vkCmdBindPipeline(c,VK_PIPELINE_BIND_POINT_GRAPHICS,selected);bound_pipeline=selected;}
          const auto descriptor=material_sets_[item.material<material_sets_.size()?item.material:0];
@@ -1893,7 +1962,9 @@ void copy_water(VkCommandBuffer c,const Image& color) {
          if(cache_)vkDestroyPipelineCache(device_,cache_,nullptr);
          if(pipeline_layout_)vkDestroyPipelineLayout(device_,pipeline_layout_,nullptr);
          if(set_layout_)vkDestroyDescriptorSetLayout(device_,set_layout_,nullptr);
-         if(rt_layout_)vkDestroyDescriptorSetLayout(device_,rt_layout_,nullptr);
+        if(rt_layout_)vkDestroyDescriptorSetLayout(device_,rt_layout_,nullptr);
+        if(layer_pool_)vkDestroyDescriptorPool(device_,layer_pool_,nullptr);
+        if(layer_layout_)vkDestroyDescriptorSetLayout(device_,layer_layout_,nullptr);
          if(sampler_)vkDestroySampler(device_,sampler_,nullptr);
          if(shadow_sampler_)vkDestroySampler(device_,shadow_sampler_,nullptr);
          if(shadow_compare_)vkDestroySampler(device_,shadow_compare_,nullptr);
@@ -2187,13 +2258,15 @@ void set_particles(const ParticleFrame& frame)override {
              const double ms[timing_marks]{gap(mark_scene_begin,mark_scene_end),gap(mark_begin,mark_upload),gap(mark_upload,mark_rt_update),
                  gap(mark_rt_update,mark_shadow),gap(mark_scene_begin,mark_prepass),gap(mark_shadow,mark_scene_end),gap(mark_scene_end,mark_denoise),
                  gap(mark_denoise,mark_glow),gap(mark_glow,mark_fsr),gap(mark_fsr,mark_post),gap(mark_post,mark_end),gap(mark_begin,mark_end),
-                 gap(mark_prepass,mark_opaque),gap(mark_opaque,mark_alpha),gap(mark_alpha,mark_particles)};
+                gap(mark_prepass,mark_opaque),gap(mark_opaque,mark_alpha),gap(mark_alpha,mark_particles),
+               gap(mark_post,mark_flow),gap(mark_flow,mark_interpolate),gap(mark_interpolate,mark_hud),gap(mark_opaque,mark_layers)};
              for(unsigned i=0;i<timing_marks;++i)timing_sum_[i]+=ms[i];
              if(++timing_count_==30) {
                  // scenePassMs first (older parsers match only it); sceneMs: shadow end to scene end (incl. water copy);
                  // prepassMs: scene begin to after the sky and depth prepass.
                  static constexpr const char* names[timing_marks]{"scenePassMs","uploadMs","rtUpdateMs","shadowMs","prepassMs","sceneMs",
-                     "denoiseMs","glowMs","fsrMs","postMs","presentCopyMs","totalMs","opaqueMs","alphaMs","particleMs"};
+                    "denoiseMs","glowMs","fsrMs","postMs","presentCopyMs","totalMs","opaqueMs","alphaMs","particleMs",
+                   "flowMs","interpolateMs","hudMs","layerMs"};
                  std::cerr<<"Vulkan gpu timing frames=30";
                  for(unsigned i=0;i<timing_marks;++i)std::cerr<<' '<<names[i]<<'='<<timing_sum_[i]/30;
                  std::cerr<<'\n';
@@ -2259,7 +2332,7 @@ void set_particles(const ParticleFrame& frame)override {
      const auto shadow_cascades=shadow_light_cascades(options_.camera,enhanced_sun(scene.lighting),options_.view_distance);
      // shadow_params.y: NONCANONICAL wave 28 sparse far indirect start depth (lighting.glsl `indirect`; guided RT only).
      f.light=shadow_cascades.light[0];f.far_light=shadow_cascades.light[1];
-     f.shadow_params={shadow_cascades.split,denoise_enabled_?sparse_indirect_depth_:0.f,0,0};
+    f.shadow_params={shadow_cascades.split,denoise_enabled_?sparse_indirect_depth_:0.f,layer_alpha_,rt_experiment_};
      f.eye={eye[0],eye[1],eye[2],1};
      set_lighting(f,scene.lighting);
      f.wind=weather_.wind;f.weather=weather_.weather;f.weather_misc=weather_.misc;
@@ -2316,6 +2389,15 @@ void set_particles(const ParticleFrame& frame)override {
         barrier(command_,water_depth_.handle,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,0,VK_ACCESS_SHADER_READ_BIT,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_IMAGE_ASPECT_DEPTH_BIT);
         water_ready_=true;
     }
+    if(layered_) { // hidden-layer keys: 0 = no fully covering blended fragment (last frame's draws read/wrote them)
+        barrier(command_,layer_keys_.handle,layer_keys_ready_?VK_IMAGE_LAYOUT_GENERAL:VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_GENERAL,
+            VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_TRANSFER_WRITE_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT);
+        const VkClearColorValue zero{};const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT,0,1,0,1};
+        vkCmdClearColorImage(command_,layer_keys_.handle,VK_IMAGE_LAYOUT_GENERAL,&zero,1,&range);
+        barrier(command_,layer_keys_.handle,VK_IMAGE_LAYOUT_GENERAL,VK_IMAGE_LAYOUT_GENERAL,VK_ACCESS_TRANSFER_WRITE_BIT,
+            VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+        layer_keys_ready_=true;
+    }
      begin_pass(command_,scene_pass_,scene_fb_[current],render_extent_,true);
      mark(mark_scene_begin,VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT);
     // Sky, then the rest. NONCANONICAL enhanced water: the opaque scene is copied before the source ocean (sorted after
@@ -2338,7 +2420,36 @@ void set_particles(const ParticleFrame& frame)override {
         copy_water(command_,denoise_enabled_?raw_hdr_:hdr_[current]);
         begin_pass(command_,water_pass_,scene_fb_[current],render_extent_,false);
     }
-    draw_scene(command_,false,scene_set,rest.subspan(alpha_begin));
+    // NONCANONICAL wave 29 hidden blended layers (layered_): the leading depth-writing draws of the alpha list (opaque
+    // water) first, then the key prepass over the blended alpha-tested draws (no attachment writes, depth test against the
+    // final depth: blended draws never write it), then a pass break so their keys are visible to the shading draws.
+    const auto alpha_list=rest.subspan(alpha_begin);
+    std::size_t lead=0;while(lead<alpha_list.size()&&!alpha_list[lead].alpha)++lead;
+    const auto blended=alpha_list.subspan(lead);
+    if(layered_&&!blended.empty()) {
+        draw_scene(command_,false,scene_set,alpha_list.first(lead));
+        draw_scene(command_,false,scene_set,blended,nullptr,nullptr,false,blended.data(),true);
+        if(SDL_getenv("IKV_LAYER_DEBUG")&&total_frames_%300==0) { // TEMP
+            std::size_t n=0,vis=0,part=0,cut=0,ext=0,big=0;
+            for(const auto& item:blended) {
+                ++n;if(!item.visible)continue;++vis;
+                const Material* m=item.material<scene_set.scene->materials.size()?&scene_set.scene->materials[item.material]:nullptr;
+                const Draw d=scene_draw(item,m,false,nullptr);
+                if(d.flags[3]>0)++cut;if(d.extra[3]>=1&&d.extra[3]<2)++ext;if(std::size_t(&item-blended.data())+1>=4096)++big;
+                if(layer_participates(item,d,scene_set,std::size_t(&item-blended.data())+1))++part;
+            }
+            std::cerr<<"LAYERDBG blended="<<n<<" visible="<<vis<<" cutoff="<<cut<<" extraw="<<ext<<" ordinalTooBig="<<big<<" participating="<<part<<" lead="<<lead<<'\n';
+        }
+        vkCmdEndRenderPass(command_);
+        barrier(command_,layer_keys_.handle,VK_IMAGE_LAYOUT_GENERAL,VK_IMAGE_LAYOUT_GENERAL,VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+        begin_pass(command_,water_pass_,scene_fb_[current],render_extent_,false);
+        mark(mark_layers);
+        draw_scene(command_,false,scene_set,blended,nullptr,nullptr,false,blended.data());
+    } else {
+        mark(mark_layers);
+        draw_scene(command_,false,scene_set,alpha_list);
+    }
     mark(mark_alpha);
     // 0046ccf0 draws non-AfterHDR particles with the transparent list (glow input), then the hilite; 0046cbe0 draws
     // AfterHDR particles after the glow composite (0046fdb0 @470aed/@47183f).
@@ -2450,7 +2561,8 @@ void set_particles(const ParticleFrame& frame)override {
          vkCmdBindPipeline(command_,VK_PIPELINE_BIND_POINT_GRAPHICS,overlay_pipeline_);vkCmdDraw(command_,3,1,0,0);
      }
      vkCmdEndRenderPass(command_);
-     mark(mark_post);
+    mark(mark_post);
+    if(!generating_){mark(mark_flow);mark(mark_interpolate);mark(mark_hud);} // no frame generation: zero-length splits
      auto& frame=slots_[slot];
      VkPipelineStageFlags wait=VK_PIPELINE_STAGE_TRANSFER_BIT;
      VkSubmitInfo submit{};submit.sType=VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -2481,7 +2593,7 @@ void set_particles(const ParticleFrame& frame)override {
              VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,1,&copy);
          barrier(command_,swap_images_[image_index],VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
              VK_ACCESS_TRANSFER_WRITE_BIT,0,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-         mark(mark_end);
+        mark(mark_end);
          checked(vkEndCommandBuffer(command_),"end frame");
          checked(vkResetFences(device_,1,&frame.fence),"reset frame fence");
          submit.waitSemaphoreCount=1;submit.pWaitSemaphores=&frame.acquire;submit.pWaitDstStageMask=&wait;

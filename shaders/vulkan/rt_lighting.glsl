@@ -151,8 +151,9 @@ vec3 rtIncoming(vec3 position, vec3 facet, vec3 direction, vec3 sunDir, uint fla
          * (rtSkyIrradiance(hitNormal) + rtSunRadiance() * (cosine * visibility))
          * (1.0 / 3.14159265359);
 }
+// Temporary attribution knobs (IKV_RT_EXP, wave 29 TopkapiPerf2), set by lighting.glsl before rtLighting.
+uint rtExpSunFlags = 0u; bool rtExpSkipSun = false; bool rtExpSkipReflection = false;
 // Linear lighting split for the guided resolve: radiance = albedo * (sun + diffuse) + reflection.
-// sun: deterministic direct gain; diffuse: stochastic indirect gain; reflection: stochastic additive radiance.
 struct RtLight { vec3 sun; vec3 diffuse; vec3 reflection; };
 // One-bounce diffuse GI, shared by physical and faithful enhanced RT. Inputs are normalized; no direct sun or
 // reflection rays are traced here, so faithful does not pay for physical effects it does not display.
@@ -197,8 +198,8 @@ RtLight rtLighting(vec3 position, vec3 facet, vec3 smoothNormal, vec3 normal, ve
     // mapped normal says. Behind the facet only: low-poly terminator, traced by rtSunVisibility.
     float visibility = dot(facet, sunDir) > 0.0 || dot(smoothNormal, sunDir) > 0.0 ? 1.0 : 0.0;
 #if IKV_RT_SHADOWS
-    if (cosine > 0.0 && visibility > 0.0)
-        visibility = rtSunVisibility(position, facet, sunDir, 0u);
+    if (cosine > 0.0 && visibility > 0.0 && !rtExpSkipSun)
+        visibility = rtSunVisibility(position, facet, sunDir, rtExpSunFlags);
 #endif
     // NONCANONICAL wave 27: cloud/fog light softens the sun shadow (weather.glsl; 0 without weather).
     visibility = mix(visibility, 1.0, frameShadowSoftness());
@@ -212,7 +213,7 @@ RtLight rtLighting(vec3 position, vec3 facet, vec3 smoothNormal, vec3 normal, ve
     float nDotV = max(dot(normal, viewDir), 0.0001);
     vec3 tangent = rtUnit(cross(abs(normal.y) < 0.99 ? vec3(0,1,0) : vec3(1,0,0), normal));
     vec3 bitangent = cross(normal, tangent);
-    for (int sampleIndex = 0; indirect && sampleIndex < samples; ++sampleIndex) {
+    for (int sampleIndex = 0; indirect && !rtExpSkipReflection && sampleIndex < samples; ++sampleIndex) {
         vec2 u = rtSequence(pixel, 2u, frame * uint(samples) + uint(sampleIndex));
         float phi = 6.28318530718 * u.x;
         float cosTheta = sqrt((1.0 - u.y) / (1.0 + (alphaSquared - 1.0) * u.y));

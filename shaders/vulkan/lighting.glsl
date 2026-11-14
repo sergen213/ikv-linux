@@ -30,7 +30,12 @@ layout(location=1) out vec4 outputGuide;
 layout(location=3) out vec4 outputDiffuse;
 layout(location=4) out vec4 outputReflection;
 #endif
-layout(push_constant) uniform Draw { mat4 model; vec4 color; vec4 flags; vec4 extra; vec4 scroll; } draw;
+layout(push_constant) uniform Draw { mat4 model; vec4 color; vec4 flags; vec4 extra; vec4 scroll; mat4 previousModel; vec4 layer; } draw;
+#ifdef IKV_LAYERED
+// NONCANONICAL wave 29 hidden blended layers (renderer_vk.cpp layered_): per render pixel the largest key (alpha-list
+// ordinal << 20 | primitive) of a blended fragment with alpha 1 (scene_layer.frag), 0 for none.
+layout(set=2,binding=0,r32ui) uniform uimage2D layerKeys;
+#endif
 layout(set=0,binding=1) uniform sampler2D diffuseMap;
 layout(set=0,binding=2) uniform sampler2D normalMap;
 layout(set=0,binding=3) uniform sampler2D environmentMap;
@@ -238,7 +243,7 @@ vec3 rtFacet=cross(dFdx(worldPosition),dFdy(worldPosition));
 // first frame, lighting jumps), without the guided resolve and on untextured translucent draws (never resolved).
 bool indirect=true;
 vec3 sparseDiffuse=vec3(0),sparseReflection=vec3(0);bool sparseHistory=false;
-#ifdef IKV_RT_GUIDED
+#if defined(IKV_RT_GUIDED)&&!defined(IKV_LAYER_PREPASS) // the key prepass shades nothing
 if(frame.shadowParams.y>0&&frame.params.z>.5&&!(draw.extra.w>.75&&draw.flags.w<=0)&&
    dot(worldPosition-frame.eye.xyz,frame.cameraForward.xyz)>frame.shadowParams.y) {
     uvec2 q=(uvec2(gl_FragCoord.xy)>>1u)&3u;
@@ -322,6 +327,28 @@ if(frame.params.x<.5&&frame.sun.w>.5&&fract(draw.extra.w)<.25&&dot(worldNormal,f
 #endif
 vec4 original=frame.params.x<.5?originalSurface(texel,sunVisibility):vec4(texel.rgb,sourceAlpha);
 if(draw.flags.w>0&&original.a<=draw.flags.w)discard;
+#ifdef IKV_LAYERED
+// NONCANONICAL wave 29 hidden blended layers (analysis/porting-wave29/TopkapiPerf2): blended alpha-tested draws write no
+// depth and draw back to front per draw but in primitive order within one, so under a tree canopy every leaf layer paid
+// for its Sun, GI and reflection rays. A fragment with alpha 1 replaces every attachment (colour SRC_ALPHA/
+// ONE_MINUS_SRC_ALPHA blending, the other locations overwrite): scene_layer.frag keeps per pixel the largest API-order key
+// among those, and any fragment of a participating draw drawn before it (smaller key) is never seen, so it is discarded
+// here, before any ray. The same image, one shaded layer where the canopy is solid.
+if(draw.layer.y>.5) {
+    uint layerKey=(uint(draw.layer.x)<<20)|uint(gl_PrimitiveID);
+#ifdef IKV_LAYER_PREPASS
+    if(original.a>=max(frame.shadowParams.z,1e-3)||(uint(frame.shadowParams.w)&2048u)!=0u)imageAtomicMax(layerKeys,ivec2(gl_FragCoord.xy),layerKey); // TEMP 2048
+    return;
+#else
+    if(imageLoad(layerKeys,ivec2(gl_FragCoord.xy)).r>layerKey)discard;
+#endif
+}
+#endif
+#if defined(IKV_LAYERED)&&!defined(IKV_LAYER_PREPASS)
+if((uint(frame.shadowParams.w)&256u)!=0u){outputColor=vec4(draw.layer.y,original.a>=1.?1.:0.,draw.color.a,1);return;} // TEMP debug
+if((uint(frame.shadowParams.w)&512u)!=0u&&draw.layer.y>.5)discard; // TEMP debug
+if((uint(frame.shadowParams.w)&1024u)!=0u&&imageLoad(layerKeys,ivec2(gl_FragCoord.xy)).r>0u)discard; // TEMP debug
+#endif
 vec3 result=frame.params.x<.5?original.rgb:texel.rgb;
 if(frame.params.x>.5){vec3 n=mappedNormal(),v=normalize(frame.eye.xyz-worldPosition),l=normalize(frame.sun.xyz),h=normalize(v+l);float roughness=.65,metallic=0.;vec3 albedo=pow(max(texel.rgb-enhancedLightmapShadow(texel.a),vec3(0)),vec3(2.2));
 // NONCANONICAL wave 27: season tint, rain wetness, running streaks, rippled puddles and snow cover (weather.glsl);
@@ -343,6 +370,17 @@ float ndl=max(dot(n,l),0),ndv=max(dot(n,v),.001),ndh=max(dot(n,h),0),vdh=max(dot
 if(frame.params.x<1.5){
 // Blended draws (extra.w 1, 1.5): foliage and grass trace their GI and reflection rays opaque (rt_lighting.glsl rtDiffuseLighting).
 uint secondaryFlags=draw.extra.w>.75&&draw.extra.w<2.?gl_RayFlagsOpaqueEXT:0u;
+{ // Temporary attribution knobs (IKV_RT_EXP bitmask in shadowParams.w), wave 29 TopkapiPerf2.
+    uint e=uint(frame.shadowParams.w);bool foliage=draw.extra.w>.75&&draw.extra.w<2.&&draw.flags.w>0;
+    if(foliage&&(e&1u)!=0u){rtExpSkipSun=true;indirect=false;sparseHistory=false;}
+    if(foliage&&(e&2u)!=0u)rtExpSunFlags=gl_RayFlagsOpaqueEXT;
+    if((e&4u)!=0u)secondaryFlags=gl_RayFlagsOpaqueEXT;
+    if(!foliage&&(e&8u)!=0u)rtExpSkipReflection=true;
+    if(!foliage&&(e&16u)!=0u){indirect=false;sparseHistory=false;}
+    if(foliage&&(e&32u)!=0u){indirect=false;sparseHistory=false;}
+    if(foliage&&(e&64u)!=0u)rtExpSkipSun=true;
+    if(!foliage&&(e&128u)!=0u)rtExpSkipSun=true;
+}
 RtLight light=rtLighting(worldPosition,dot(rtFacet,v)<0?-rtFacet:rtFacet,worldNormal,n,v,roughness,l,uvec2(gl_FragCoord.xy),uint(frame.viewport.z),1.,secondaryFlags,indirect);
 if(sparseHistory){light.diffuse=sparseDiffuse;light.reflection=sparseReflection;} // untraced far pixel: resolved estimate
 result=albedo*(light.sun+light.diffuse)+light.reflection;

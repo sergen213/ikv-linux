@@ -1,0 +1,4 @@
+L1on-ring/vk-user-nofg: gpu total=15.122 scene=13.1089 shadow=0.0 opaque=6.4436 water=None cpu=1.258 render=0.4358 frame=15.5295
+L1on-ring sclk median MHz: 2755 n=222
+L1off-ring/vk-user-nofg: gpu total=15.0256 scene=13.0339 shadow=0.0 opaque=6.4471 water=None cpu=1.2212 render=0.424 frame=15.4623
+L1off-ring sclk median MHz: 2754 n=223
