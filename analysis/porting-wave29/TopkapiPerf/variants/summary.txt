@@ -1,0 +1,212 @@
+== diag-far
+scenePassMs=7.74504 uploadMs=0.205332 rtUpdateMs=0.463501 shadowMs=0.000117333 prepassMs=0.136512 sceneMs=7.7759 denoiseMs=1.90535 glowMs=0.0001 fsrMs=0.709101 postMs=0.0459307 presentCopyMs=1.54927 totalMs=12.6546 opaqueMs=6.62457 alphaMs=0.969908 particleMs=8.53333e-05
+scenePassMs=7.75719 uploadMs=0.207753 rtUpdateMs=0.464107 shadowMs=0.000114667 prepassMs=0.136324 sceneMs=7.78858 denoiseMs=1.89893 glowMs=9.2e-05 fsrMs=0.710917 postMs=0.0468573 presentCopyMs=1.55218 totalMs=12.6695 opaqueMs=6.6452 alphaMs=0.960815 particleMs=9.46667e-05
+scenePassMs=7.78055 uploadMs=0.160183 rtUpdateMs=0.464921 shadowMs=0.000116 prepassMs=0.136344 sceneMs=7.81203 denoiseMs=1.90389 glowMs=9.46667e-05 fsrMs=0.706783 postMs=0.046412 presentCopyMs=1.55643 totalMs=12.6509 opaqueMs=6.65554 alphaMs=0.974799 particleMs=9.2e-05
+DIAG draws=57 sumMs=8.11988
+DIAG 3.27408 textures/topkapi_giris_zemin_tile.dds tris=476
+DIAG 1.96724 textures/topkapi_giris_metal_plakalar.dds tris=8864
+DIAG 0.89892 textures/topkapi_lamba_plaka_kolon_kapi.dds tris=4348
+DIAG 0.45544 textures/cimen_ada.dds ALPHA CUT tris=6904
+DIAG 0.3 textures/topkapi_leafs_textures.dds ALPHA CUT tris=1736
+DIAG 0.24132 textures/topkapi_yanmis_agac.dds tris=1477
+DIAG 0.21652 textures/topkapi_kayaliklar.dds tris=3086
+== diag-ring
+scenePassMs=15.2405 uploadMs=0.227443 rtUpdateMs=0.41818 shadowMs=8.53333e-05 prepassMs=0.153364 sceneMs=15.2666 denoiseMs=1.13135 glowMs=0.0216707 fsrMs=0.415016 postMs=0.0330453 presentCopyMs=0.940595 totalMs=18.454 opaqueMs=8.41514 alphaMs=6.66051 particleMs=4.66667e-05
+scenePassMs=15.2609 uploadMs=0.224983 rtUpdateMs=0.415633 shadowMs=8.4e-05 prepassMs=0.153492 sceneMs=15.2869 denoiseMs=1.13144 glowMs=0.0225267 fsrMs=0.417393 postMs=0.0334267 presentCopyMs=0.940056 totalMs=18.4724 opaqueMs=8.41694 alphaMs=6.67876 particleMs=4.66667e-05
+scenePassMs=15.1639 uploadMs=0.180591 rtUpdateMs=0.414868 shadowMs=8.53333e-05 prepassMs=0.150184 sceneMs=15.1899 denoiseMs=1.1297 glowMs=0.0218453 fsrMs=0.415316 postMs=0.0331013 presentCopyMs=0.940321 totalMs=18.3257 opaqueMs=8.35669 alphaMs=6.64481 particleMs=4.13333e-05
+DIAG draws=211 sumMs=16.4675
+DIAG 5.0512 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.59568 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.94284 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.76196 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.68832 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.63076 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.47088 textures/cimen_ada.dds ALPHA CUT tris=7480
+== fexp
+scenePassMs=15.0619 uploadMs=0.224523 rtUpdateMs=0.489827 shadowMs=0.000108 prepassMs=0.216813 sceneMs=15.0909 denoiseMs=1.19858 glowMs=0.0222853 fsrMs=0.432935 postMs=0.0331067 presentCopyMs=1.00991 totalMs=18.5021 opaqueMs=9.27072 alphaMs=5.56242 particleMs=4.53333e-05
+scenePassMs=14.8819 uploadMs=0.230832 rtUpdateMs=0.475968 shadowMs=0.000102667 prepassMs=0.212411 sceneMs=14.9102 denoiseMs=1.19455 glowMs=0.0224147 fsrMs=0.431556 postMs=0.03292 presentCopyMs=1.00371 totalMs=18.3023 opaqueMs=9.12672 alphaMs=5.52991 particleMs=4.26667e-05
+scenePassMs=15.0674 uploadMs=0.179839 rtUpdateMs=0.483908 shadowMs=0.0001 prepassMs=0.215117 sceneMs=15.0957 denoiseMs=1.20039 glowMs=0.021888 fsrMs=0.435601 postMs=0.0333627 presentCopyMs=1.00979 totalMs=18.4605 opaqueMs=9.28924 alphaMs=5.55049 particleMs=4.93333e-05
+== foliage1
+scenePassMs=15.0465 uploadMs=0.226861 rtUpdateMs=0.423673 shadowMs=9.06667e-05 prepassMs=0.19956 sceneMs=15.0729 denoiseMs=1.13207 glowMs=0.0218587 fsrMs=0.417272 postMs=0.0329427 presentCopyMs=0.945825 totalMs=18.2735 opaqueMs=8.52215 alphaMs=6.31211 particleMs=4.4e-05
+scenePassMs=15.0778 uploadMs=0.228628 rtUpdateMs=0.422701 shadowMs=8.93333e-05 prepassMs=0.197753 sceneMs=15.1039 denoiseMs=1.13312 glowMs=0.02252 fsrMs=0.418547 postMs=0.0329093 presentCopyMs=0.944921 totalMs=18.3073 opaqueMs=8.52236 alphaMs=6.34511 particleMs=4.66667e-05
+scenePassMs=15.1247 uploadMs=0.179103 rtUpdateMs=0.422208 shadowMs=8.93333e-05 prepassMs=0.200943 sceneMs=15.1508 denoiseMs=1.13174 glowMs=0.0214987 fsrMs=0.421349 postMs=0.032956 presentCopyMs=0.946097 totalMs=18.3058 opaqueMs=8.57032 alphaMs=6.34131 particleMs=4.93333e-05
+DIAG draws=211 sumMs=15.9768
+DIAG 5.284 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.51308 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.79448 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.64996 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.61224 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.49028 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.43512 textures/cimen_ada.dds ALPHA CUT tris=7480
+== var-giculla
+scenePassMs=14.7358 uploadMs=0.220899 rtUpdateMs=0.505093 shadowMs=0.000104 prepassMs=0.169545 sceneMs=14.7657 denoiseMs=1.2621 glowMs=0.0235467 fsrMs=0.457379 postMs=0.0334787 presentCopyMs=1.06753 totalMs=18.3359 opaqueMs=6.28633 alphaMs=8.26587 particleMs=5.2e-05
+scenePassMs=14.8316 uploadMs=0.188023 rtUpdateMs=0.520341 shadowMs=0.000110667 prepassMs=0.171927 sceneMs=14.8618 denoiseMs=1.26455 glowMs=0.0221627 fsrMs=0.458775 postMs=0.0334613 presentCopyMs=1.07015 totalMs=18.4194 opaqueMs=6.34531 alphaMs=8.30151 particleMs=5.06667e-05
+scenePassMs=14.8651 uploadMs=0.226604 rtUpdateMs=0.518603 shadowMs=0.000110667 prepassMs=0.171123 sceneMs=14.8958 denoiseMs=1.26956 glowMs=0.023112 fsrMs=0.460957 postMs=0.0336267 presentCopyMs=1.07442 totalMs=18.5028 opaqueMs=6.34845 alphaMs=8.33196 particleMs=5.73333e-05
+DIAG draws=211 sumMs=14.8696
+DIAG 5.64916 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 3.35068 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 0.6484 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.61004 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.53248 textures/cimen_ada.dds ALPHA CUT tris=7480
+DIAG 0.48496 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.45504 textures/topkapi_gokhan_agac.dds tris=61
+== var-giopaque
+scenePassMs=14.52 uploadMs=0.219884 rtUpdateMs=0.504963 shadowMs=0.000113333 prepassMs=0.170237 sceneMs=14.5509 denoiseMs=1.25627 glowMs=0.022532 fsrMs=0.453299 postMs=0.03376 presentCopyMs=1.05617 totalMs=18.0979 opaqueMs=6.49744 alphaMs=7.83953 particleMs=5.2e-05
+scenePassMs=14.5618 uploadMs=0.187376 rtUpdateMs=0.512035 shadowMs=0.000112 prepassMs=0.171071 sceneMs=14.5931 denoiseMs=1.25628 glowMs=0.02234 fsrMs=0.453064 postMs=0.0337907 presentCopyMs=1.05644 totalMs=18.1145 opaqueMs=6.51762 alphaMs=7.85946 particleMs=4.8e-05
+scenePassMs=14.5608 uploadMs=0.227179 rtUpdateMs=0.514537 shadowMs=0.000114667 prepassMs=0.171867 sceneMs=14.5918 denoiseMs=1.25561 glowMs=0.0223027 fsrMs=0.453624 postMs=0.0337253 presentCopyMs=1.05603 totalMs=18.1549 opaqueMs=6.52064 alphaMs=7.85559 particleMs=5.6e-05
+DIAG draws=211 sumMs=14.5763
+DIAG 5.30492 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 3.4016 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 0.6578 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.65408 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.52692 textures/cimen_ada.dds ALPHA CUT tris=7480
+DIAG 0.51732 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.43308 textures/topkapi_gokhan_agac.dds tris=61
+== var-leaffirst
+scenePassMs=14.9493 uploadMs=0.224577 rtUpdateMs=0.435756 shadowMs=8.8e-05 prepassMs=0.156836 sceneMs=14.9764 denoiseMs=1.14835 glowMs=0.0225573 fsrMs=0.413977 postMs=0.0331107 presentCopyMs=0.955931 totalMs=18.2107 opaqueMs=8.65277 alphaMs=6.12595 particleMs=4.53333e-05
+scenePassMs=15.0717 uploadMs=0.183503 rtUpdateMs=0.44082 shadowMs=0.0001 prepassMs=0.158073 sceneMs=15.0991 denoiseMs=1.15627 glowMs=0.022276 fsrMs=0.419919 postMs=0.033028 presentCopyMs=0.96352 totalMs=18.3186 opaqueMs=8.71875 alphaMs=6.18208 particleMs=4.8e-05
+scenePassMs=14.9553 uploadMs=0.224325 rtUpdateMs=0.434931 shadowMs=8.8e-05 prepassMs=0.157415 sceneMs=14.9825 denoiseMs=1.15201 glowMs=0.0219213 fsrMs=0.415179 postMs=0.0331707 presentCopyMs=0.959665 totalMs=18.2238 opaqueMs=8.67707 alphaMs=6.10739 particleMs=4.66667e-05
+DIAG draws=211 sumMs=15.5674
+DIAG 5.01168 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.26328 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.91032 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.72724 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.66784 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.49872 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.43096 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+== var-leafnorays
+scenePassMs=11.9536 uploadMs=0.222221 rtUpdateMs=0.515556 shadowMs=0.000110667 prepassMs=0.169723 sceneMs=11.9849 denoiseMs=1.64389 glowMs=0.0268413 fsrMs=0.6164 postMs=0.0406093 presentCopyMs=1.39531 totalMs=16.4458 opaqueMs=11.613 alphaMs=0.164543 particleMs=7.6e-05
+scenePassMs=11.9446 uploadMs=0.231789 rtUpdateMs=0.519059 shadowMs=0.000112 prepassMs=0.168587 sceneMs=11.9759 denoiseMs=1.65453 glowMs=0.026412 fsrMs=0.621563 postMs=0.040344 presentCopyMs=1.40438 totalMs=16.4741 opaqueMs=11.6032 alphaMs=0.166345 particleMs=7.86667e-05
+scenePassMs=11.9017 uploadMs=0.181652 rtUpdateMs=0.516908 shadowMs=0.000113333 prepassMs=0.170003 sceneMs=11.933 denoiseMs=1.64183 glowMs=0.0267613 fsrMs=0.613041 postMs=0.040856 presentCopyMs=1.39032 totalMs=16.3445 opaqueMs=11.5639 alphaMs=0.161472 particleMs=7.46667e-05
+DIAG draws=211 sumMs=13.0813
+DIAG 6.54444 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 1.28856 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 1.08588 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.87828 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.57488 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+DIAG 0.40952 textures/topkapi_kristal_diffusemap.dds DYN tris=582
+DIAG 0.40424 textures/topkapi_granit.dds tris=276
+== var-leafnorefl
+scenePassMs=14.5869 uploadMs=0.220751 rtUpdateMs=0.472999 shadowMs=0.000105333 prepassMs=0.163913 sceneMs=14.6161 denoiseMs=1.18962 glowMs=0.022924 fsrMs=0.433356 postMs=0.03328 presentCopyMs=1.00947 totalMs=17.9986 opaqueMs=9.21334 alphaMs=5.19798 particleMs=5.06667e-05
+scenePassMs=14.6387 uploadMs=0.187829 rtUpdateMs=0.484123 shadowMs=0.000105333 prepassMs=0.164724 sceneMs=14.6682 denoiseMs=1.19302 glowMs=0.0225067 fsrMs=0.435139 postMs=0.0330853 presentCopyMs=1.01512 totalMs=18.0392 opaqueMs=9.26199 alphaMs=5.19874 particleMs=4.66667e-05
+scenePassMs=14.638 uploadMs=0.226104 rtUpdateMs=0.479123 shadowMs=0.000106667 prepassMs=0.164373 sceneMs=14.6675 denoiseMs=1.19184 glowMs=0.022292 fsrMs=0.435061 postMs=0.0336947 presentCopyMs=1.01494 totalMs=18.0707 opaqueMs=9.26129 alphaMs=5.1996 particleMs=5.33333e-05
+DIAG draws=211 sumMs=15.8009
+DIAG 5.54236 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 3.62436 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.93384 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.78624 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.6948 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.56292 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+DIAG 0.39868 textures/topkapi_granit.dds tris=276
+== var-leafsparse
+scenePassMs=14.6166 uploadMs=0.223829 rtUpdateMs=0.484363 shadowMs=0.000102667 prepassMs=0.166275 sceneMs=14.6462 denoiseMs=1.20523 glowMs=0.0225947 fsrMs=0.434911 postMs=0.032944 presentCopyMs=1.01321 totalMs=18.0633 opaqueMs=9.06352 alphaMs=5.3744 particleMs=5.33333e-05
+scenePassMs=14.5617 uploadMs=0.183832 rtUpdateMs=0.482243 shadowMs=0.000102667 prepassMs=0.166385 sceneMs=14.5913 denoiseMs=1.2073 glowMs=0.0224107 fsrMs=0.435809 postMs=0.0333267 presentCopyMs=1.01655 totalMs=17.9729 opaqueMs=9.03354 alphaMs=5.34875 particleMs=5.2e-05
+scenePassMs=14.4682 uploadMs=0.22476 rtUpdateMs=0.475557 shadowMs=0.000102667 prepassMs=0.165991 sceneMs=14.4976 denoiseMs=1.20055 glowMs=0.0226973 fsrMs=0.434747 postMs=0.03372 presentCopyMs=1.01195 totalMs=17.9017 opaqueMs=8.98164 alphaMs=5.30721 particleMs=5.06667e-05
+DIAG draws=211 sumMs=16.256
+DIAG 5.74248 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 3.59176 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.9188 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.87968 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.63256 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.5082 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+DIAG 0.44904 textures/cimen_ada.dds ALPHA CUT tris=8096
+== var-lod6
+scenePassMs=14.8988 uploadMs=0.218043 rtUpdateMs=0.418948 shadowMs=9.33333e-05 prepassMs=0.153645 sceneMs=14.9255 denoiseMs=1.14135 glowMs=0.0229827 fsrMs=0.417331 postMs=0.033248 presentCopyMs=0.948104 totalMs=18.1256 opaqueMs=8.2856 alphaMs=6.44739 particleMs=4.4e-05
+scenePassMs=14.8832 uploadMs=0.189145 rtUpdateMs=0.424677 shadowMs=8.8e-05 prepassMs=0.154639 sceneMs=14.9099 denoiseMs=1.1377 glowMs=0.0219187 fsrMs=0.416171 postMs=0.0330613 presentCopyMs=0.946633 totalMs=18.0793 opaqueMs=8.26609 alphaMs=6.4503 particleMs=4.4e-05
+scenePassMs=14.9456 uploadMs=0.223661 rtUpdateMs=0.422636 shadowMs=8.93333e-05 prepassMs=0.153173 sceneMs=14.9723 denoiseMs=1.14179 glowMs=0.02134 fsrMs=0.416743 postMs=0.033248 presentCopyMs=0.950353 totalMs=18.1822 opaqueMs=8.31468 alphaMs=6.46577 particleMs=4.8e-05
+DIAG draws=211 sumMs=15.5015
+DIAG 4.71128 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.1836 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.88616 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.68292 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.64216 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.55628 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.44876 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+== var-nearhalf
+scenePassMs=14.9454 uploadMs=0.225471 rtUpdateMs=0.500565 shadowMs=0.0001 prepassMs=0.168285 sceneMs=14.9749 denoiseMs=1.24623 glowMs=0.023088 fsrMs=0.442028 postMs=0.0330627 presentCopyMs=1.033 totalMs=18.4784 opaqueMs=7.76101 alphaMs=7.00327 particleMs=4.66667e-05
+scenePassMs=15.0355 uploadMs=0.189691 rtUpdateMs=0.510356 shadowMs=0.000112 prepassMs=0.170589 sceneMs=15.0651 denoiseMs=1.2479 glowMs=0.0228933 fsrMs=0.443229 postMs=0.032972 presentCopyMs=1.0357 totalMs=18.5479 opaqueMs=7.82883 alphaMs=7.02201 particleMs=5.2e-05
+scenePassMs=14.9768 uploadMs=0.225335 rtUpdateMs=0.505051 shadowMs=0.000113333 prepassMs=0.170359 sceneMs=15.0065 denoiseMs=1.24811 glowMs=0.0225453 fsrMs=0.442476 postMs=0.0328773 presentCopyMs=1.03219 totalMs=18.5152 opaqueMs=7.80145 alphaMs=6.99135 particleMs=4.4e-05
+== var-nearhalf16
+scenePassMs=14.8105 uploadMs=0.225531 rtUpdateMs=0.524625 shadowMs=0.000112 prepassMs=0.173697 sceneMs=14.841 denoiseMs=1.32252 glowMs=0.0241507 fsrMs=0.480185 postMs=0.0336027 presentCopyMs=1.11601 totalMs=18.5678 opaqueMs=7.71797 alphaMs=6.90649 particleMs=6.26667e-05
+scenePassMs=14.7604 uploadMs=0.184179 rtUpdateMs=0.519297 shadowMs=0.000113333 prepassMs=0.172751 sceneMs=14.791 denoiseMs=1.31906 glowMs=0.023128 fsrMs=0.479052 postMs=0.0335293 presentCopyMs=1.1147 totalMs=18.464 opaqueMs=7.69045 alphaMs=6.88332 particleMs=6.4e-05
+scenePassMs=14.7954 uploadMs=0.228255 rtUpdateMs=0.529581 shadowMs=0.000114667 prepassMs=0.173907 sceneMs=14.8264 denoiseMs=1.32046 glowMs=0.0226133 fsrMs=0.477296 postMs=0.0336667 presentCopyMs=1.11474 totalMs=18.5531 opaqueMs=7.75337 alphaMs=6.85449 particleMs=5.6e-05
+== var-nearhalf8
+scenePassMs=14.9007 uploadMs=0.223429 rtUpdateMs=0.515503 shadowMs=0.000112 prepassMs=0.173111 sceneMs=14.9316 denoiseMs=1.25434 glowMs=0.0232533 fsrMs=0.456967 postMs=0.0332387 presentCopyMs=1.06258 totalMs=18.501 opaqueMs=7.37446 alphaMs=7.34084 particleMs=4.8e-05
+scenePassMs=15.0073 uploadMs=0.183508 rtUpdateMs=0.521949 shadowMs=0.000116 prepassMs=0.174184 sceneMs=15.0382 denoiseMs=1.25419 glowMs=0.022768 fsrMs=0.455569 postMs=0.0331413 presentCopyMs=1.0641 totalMs=18.5736 opaqueMs=7.44292 alphaMs=7.37577 particleMs=5.2e-05
+scenePassMs=14.977 uploadMs=0.229807 rtUpdateMs=0.529148 shadowMs=0.000118667 prepassMs=0.174195 sceneMs=15.0082 denoiseMs=1.25381 glowMs=0.023188 fsrMs=0.456804 postMs=0.0335693 presentCopyMs=1.06328 totalMs=18.5979 opaqueMs=7.45527 alphaMs=7.33579 particleMs=5.33333e-05
+== var-nearquarter
+scenePassMs=14.7752 uploadMs=0.226273 rtUpdateMs=0.516996 shadowMs=0.000113333 prepassMs=0.172401 sceneMs=14.8056 denoiseMs=1.3453 glowMs=0.023796 fsrMs=0.486647 postMs=0.03372 presentCopyMs=1.13184 totalMs=18.5703 opaqueMs=7.12282 alphaMs=7.46678 particleMs=5.86667e-05
+scenePassMs=14.8052 uploadMs=0.229141 rtUpdateMs=0.515913 shadowMs=0.000113333 prepassMs=0.172163 sceneMs=14.8354 denoiseMs=1.34747 glowMs=0.023324 fsrMs=0.485817 postMs=0.0339173 presentCopyMs=1.13373 totalMs=18.6048 opaqueMs=7.13217 alphaMs=7.48697 particleMs=5.6e-05
+scenePassMs=14.7742 uploadMs=0.225912 rtUpdateMs=0.512893 shadowMs=0.000110667 prepassMs=0.171672 sceneMs=14.8044 denoiseMs=1.34592 glowMs=0.023868 fsrMs=0.486979 postMs=0.0338187 presentCopyMs=1.1343 totalMs=18.5682 opaqueMs=7.09681 alphaMs=7.49236 particleMs=6.13333e-05
+== var-noindirect
+scenePassMs=8.58242 uploadMs=0.220555 rtUpdateMs=0.530325 shadowMs=0.000117333 prepassMs=0.171431 sceneMs=8.61447 denoiseMs=1.79754 glowMs=0.0278667 fsrMs=0.688035 postMs=0.0442413 presentCopyMs=1.5208 totalMs=13.444 opaqueMs=2.29368 alphaMs=6.10298 particleMs=9.6e-05
+scenePassMs=8.59178 uploadMs=0.229135 rtUpdateMs=0.531372 shadowMs=0.000118667 prepassMs=0.171924 sceneMs=8.62445 denoiseMs=1.80294 glowMs=0.0279227 fsrMs=0.689109 postMs=0.044252 presentCopyMs=1.5253 totalMs=13.4746 opaqueMs=2.28189 alphaMs=6.12263 particleMs=8.8e-05
+scenePassMs=8.58465 uploadMs=0.184803 rtUpdateMs=0.527139 shadowMs=0.000114667 prepassMs=0.170648 sceneMs=8.61652 denoiseMs=1.79984 glowMs=0.0289493 fsrMs=0.68936 postMs=0.044876 presentCopyMs=1.52004 totalMs=13.4116 opaqueMs=2.29288 alphaMs=6.10544 particleMs=8.8e-05
+DIAG draws=211 sumMs=9.02068
+DIAG 4.42576 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.7364 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.57796 textures/cimen_ada.dds ALPHA CUT tris=8288
+DIAG 0.40808 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 0.39744 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.37728 textures/topkapi_granit.dds tris=276
+DIAG 0.35724 textures/cimen_ada.dds ALPHA CUT tris=8096
+== var-noreflect
+scenePassMs=14.5631 uploadMs=0.223115 rtUpdateMs=0.529012 shadowMs=0.000116 prepassMs=0.174088 sceneMs=14.5942 denoiseMs=1.39018 glowMs=0.025352 fsrMs=0.534907 postMs=0.035596 presentCopyMs=1.22912 totalMs=18.5616 opaqueMs=7.21175 alphaMs=7.16373 particleMs=6.13333e-05
+scenePassMs=14.5469 uploadMs=0.227084 rtUpdateMs=0.528909 shadowMs=0.000114667 prepassMs=0.173347 sceneMs=14.5779 denoiseMs=1.38999 glowMs=0.024412 fsrMs=0.528292 postMs=0.034904 presentCopyMs=1.23072 totalMs=18.5423 opaqueMs=7.21588 alphaMs=7.14498 particleMs=7.2e-05
+scenePassMs=14.3902 uploadMs=0.186283 rtUpdateMs=0.525545 shadowMs=0.000116 prepassMs=0.173055 sceneMs=14.4211 denoiseMs=1.3784 glowMs=0.024032 fsrMs=0.525783 postMs=0.0356707 presentCopyMs=1.22193 totalMs=18.3189 opaqueMs=7.13695 alphaMs=7.06584 particleMs=6.8e-05
+DIAG draws=211 sumMs=15.9921
+DIAG 5.14592 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 3.52012 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 0.99488 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.728 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.70368 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.59156 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.46656 textures/cimen_ada.dds ALPHA CUT tris=8288
+== var-nosecsun
+scenePassMs=14.7597 uploadMs=0.22374 rtUpdateMs=0.483032 shadowMs=0.000104 prepassMs=0.1656 sceneMs=14.7893 denoiseMs=1.20062 glowMs=0.022952 fsrMs=0.434799 postMs=0.033304 presentCopyMs=1.01585 totalMs=18.2037 opaqueMs=8.09273 alphaMs=6.48765 particleMs=4.8e-05
+scenePassMs=14.7269 uploadMs=0.227247 rtUpdateMs=0.479301 shadowMs=0.000102667 prepassMs=0.165116 sceneMs=14.7563 denoiseMs=1.20168 glowMs=0.0223427 fsrMs=0.436595 postMs=0.033212 presentCopyMs=1.01641 totalMs=18.1732 opaqueMs=8.05329 alphaMs=6.49577 particleMs=4.93333e-05
+scenePassMs=14.7393 uploadMs=0.186436 rtUpdateMs=0.481064 shadowMs=9.86667e-05 prepassMs=0.164108 sceneMs=14.7687 denoiseMs=1.19833 glowMs=0.0228613 fsrMs=0.435384 postMs=0.033268 presentCopyMs=1.01469 totalMs=18.1408 opaqueMs=8.08801 alphaMs=6.47398 particleMs=5.06667e-05
+DIAG draws=211 sumMs=16.719
+DIAG 5.13392 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.79244 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.94992 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.71448 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.68492 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.58468 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.54616 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+== var-nosun
+scenePassMs=14.6314 uploadMs=0.229567 rtUpdateMs=0.491964 shadowMs=0.000105333 prepassMs=0.165693 sceneMs=14.6609 denoiseMs=1.23277 glowMs=0.021704 fsrMs=0.441449 postMs=0.033372 presentCopyMs=1.03527 totalMs=18.1471 opaqueMs=8.96629 alphaMs=5.48626 particleMs=5.2e-05
+scenePassMs=14.7566 uploadMs=0.180455 rtUpdateMs=0.498353 shadowMs=0.000108 prepassMs=0.167224 sceneMs=14.7861 denoiseMs=1.2383 glowMs=0.022336 fsrMs=0.445337 postMs=0.0332947 presentCopyMs=1.0394 totalMs=18.2437 opaqueMs=9.0678 alphaMs=5.50809 particleMs=5.73333e-05
+scenePassMs=14.5987 uploadMs=0.220748 rtUpdateMs=0.499135 shadowMs=0.000108 prepassMs=0.167912 sceneMs=14.6287 denoiseMs=1.23173 glowMs=0.0229907 fsrMs=0.445003 postMs=0.0335293 presentCopyMs=1.03545 totalMs=18.1174 opaqueMs=8.94882 alphaMs=5.46814 particleMs=5.33333e-05
+DIAG draws=211 sumMs=14.8451
+DIAG 5.05948 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 3.60628 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.85132 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.7468 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.5058 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.44756 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+DIAG 0.42412 textures/cimen_ada.dds ALPHA CUT tris=8096
+== var-staticgi
+scenePassMs=16.0317 uploadMs=0.21876 rtUpdateMs=0.398125 shadowMs=8.53333e-05 prepassMs=0.160553 sceneMs=16.0568 denoiseMs=1.11024 glowMs=0.02126 fsrMs=0.436255 postMs=0.0329747 presentCopyMs=0.930237 totalMs=19.2047 opaqueMs=8.64341 alphaMs=7.21708 particleMs=4.13333e-05
+scenePassMs=16.0561 uploadMs=0.185503 rtUpdateMs=0.405809 shadowMs=8.4e-05 prepassMs=0.159507 sceneMs=16.0813 denoiseMs=1.10828 glowMs=0.0217093 fsrMs=0.43738 postMs=0.0328293 presentCopyMs=0.927981 totalMs=19.2009 opaqueMs=8.65416 alphaMs=7.23135 particleMs=4.26667e-05
+scenePassMs=16.0351 uploadMs=0.223133 rtUpdateMs=0.400039 shadowMs=8.26667e-05 prepassMs=0.158084 sceneMs=16.0603 denoiseMs=1.1087 glowMs=0.0219573 fsrMs=0.437 postMs=0.0330427 presentCopyMs=0.927997 totalMs=19.2122 opaqueMs=8.64598 alphaMs=7.22015 particleMs=4.4e-05
+DIAG draws=211 sumMs=16.7332
+DIAG 4.9472 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 4.86984 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 1.02644 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.76196 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.63056 textures/cimen_ada.dds ALPHA CUT tris=8096
+DIAG 0.567 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.454 textures/cimen_ada.dds ALPHA CUT tris=7480
+== var-sunopaque
+scenePassMs=14.7417 uploadMs=0.2203 rtUpdateMs=0.455371 shadowMs=9.6e-05 prepassMs=0.161832 sceneMs=14.77 denoiseMs=1.18609 glowMs=0.0224213 fsrMs=0.427717 postMs=0.033352 presentCopyMs=0.987263 totalMs=18.1026 opaqueMs=8.99835 alphaMs=5.56803 particleMs=4.93333e-05
+scenePassMs=14.83 uploadMs=0.187321 rtUpdateMs=0.460905 shadowMs=0.0001 prepassMs=0.161181 sceneMs=14.8579 denoiseMs=1.18942 glowMs=0.0218827 fsrMs=0.428551 postMs=0.0329813 presentCopyMs=0.991531 totalMs=18.1706 opaqueMs=9.03299 alphaMs=5.62274 particleMs=4.8e-05
+scenePassMs=14.7229 uploadMs=0.229572 rtUpdateMs=0.461408 shadowMs=9.46667e-05 prepassMs=0.161679 sceneMs=14.751 denoiseMs=1.18209 glowMs=0.0220973 fsrMs=0.425481 postMs=0.0333733 presentCopyMs=0.985556 totalMs=18.0907 opaqueMs=8.97768 alphaMs=5.57153 particleMs=5.06667e-05
+DIAG draws=211 sumMs=15.6317
+DIAG 5.2662 textures/topkapi_isinlanma_kulesi_diffusemap.dds tris=5154
+DIAG 3.77196 textures/topkapi_gokhan_agac.dds ALPHA CUT tris=3056
+DIAG 0.94864 textures/topkapi_zemin_cimenler.dds tris=464
+DIAG 0.73716 textures/topkapi_arka_interior_zemin.dds tris=1025
+DIAG 0.6314 textures/topkapi_gokhan_agac.dds tris=61
+DIAG 0.52344 textures/topkapi_isinlanma_kristal_kule.dds tris=624
+DIAG 0.44768 textures/cimen_ada.dds ALPHA CUT tris=8096
