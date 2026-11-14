@@ -31,3 +31,16 @@ almost no pixel has a fully covering fragment. Remaining runs at stop time: per-
 sun ray, exp32 skip foliage GI/reflection, exp2 opaque foliage sun ray, exp4 opaque secondary rays) and a
 covering-alpha threshold sweep (IKV_RT_LAYER_ALPHA 0.98/0.9/0.75/0.5, inexact); results land in metrics/ and
 attrib-v0.log / thr.log.
+
+## Per-ray attribution (full load, no FG, ring; baseline 14.99 ms)
+| knob | change | GPU total | saved |
+|---|---|---|---|
+| exp1 | foliage traces no rays | 9.34 | 5.65 |
+| exp32 | foliage: no GI/reflection rays (sky irradiance) | 12.33 | 2.66 |
+| exp64 | foliage: no sun ray | 13.30 | 1.69 |
+| exp2 | foliage sun ray opaque (no alpha test) | 13.82 | 1.17 |
+| exp4 | all secondary (GI/reflection) rays opaque | 12.89 | 2.10 (opaque 6.40 -> 3.93) |
+Reading: foliage GI/reflection rays (~2.7 ms) and the foliage sun ray's alpha-tested traversal (~1.2 of 1.7 ms) dominate;
+opaque surfaces' GI/reflection rays through alpha-tested leaves cost ~2.5 ms (exp4). Each of these changes the image
+(not parity-checked); candidates for a look-preserving fix: sparse/half-rate foliage GI+reflection with the guided
+resolve filling (as sparse far GI does), and a cheaper alpha test for secondary rays crossing canopies.
