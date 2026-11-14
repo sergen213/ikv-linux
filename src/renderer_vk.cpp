@@ -133,8 +133,10 @@ VkFramebuffer atrous_fb_[2][2]{};VkDescriptorSet atrous_sets_[2][3]{}; // [slot]
  // averages are logged as "Vulkan gpu timing frames=30 scenePassMs=X <pass>Ms=..." (scenePassMs first and unchanged:
  // scene pass begin TOP_OF_PIPE to end BOTTOM_OF_PIPE). The other passes are the gaps between consecutive BOTTOM_OF_PIPE
  // marks. timed_[slot]: that slot's last frame wrote them.
+ // NONCANONICAL wave 29: mark_opaque/mark_alpha/mark_particles split the scene pass (opaqueMs, alphaMs incl. the water copy,
+ // particleMs) after the existing names, so older parsers keep their fields.
  enum TimingMark:unsigned {mark_begin,mark_upload,mark_rt_update,mark_shadow,mark_scene_begin,mark_prepass,mark_scene_end,
-     mark_denoise,mark_glow,mark_fsr,mark_post,mark_end,timing_marks};
+     mark_denoise,mark_glow,mark_fsr,mark_post,mark_end,mark_opaque,mark_alpha,mark_particles,timing_marks};
  VkQueryPool timing_pool_=VK_NULL_HANDLE;float timestamp_period_=0;bool timed_[2]{};std::array<double,timing_marks> timing_sum_{};unsigned timing_count_=0;
  unsigned timing_slot_=0;
  void mark(TimingMark m,VkPipelineStageFlagBits stage=VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT){if(timing_pool_)vkCmdWriteTimestamp(command_,stage,timing_pool_,timing_slot_*timing_marks+m);}
@@ -2182,13 +2184,14 @@ void set_particles(const ParticleFrame& frame)override {
              const auto gap=[&](unsigned a,unsigned b){return t[b]>=t[a]?double(t[b]-t[a])*timestamp_period_*1e-6:0.;};
              const double ms[timing_marks]{gap(mark_scene_begin,mark_scene_end),gap(mark_begin,mark_upload),gap(mark_upload,mark_rt_update),
                  gap(mark_rt_update,mark_shadow),gap(mark_scene_begin,mark_prepass),gap(mark_shadow,mark_scene_end),gap(mark_scene_end,mark_denoise),
-                 gap(mark_denoise,mark_glow),gap(mark_glow,mark_fsr),gap(mark_fsr,mark_post),gap(mark_post,mark_end),gap(mark_begin,mark_end)};
+                 gap(mark_denoise,mark_glow),gap(mark_glow,mark_fsr),gap(mark_fsr,mark_post),gap(mark_post,mark_end),gap(mark_begin,mark_end),
+                 gap(mark_prepass,mark_opaque),gap(mark_opaque,mark_alpha),gap(mark_alpha,mark_particles)};
              for(unsigned i=0;i<timing_marks;++i)timing_sum_[i]+=ms[i];
              if(++timing_count_==30) {
                  // scenePassMs first (older parsers match only it); sceneMs: shadow end to scene end (incl. water copy);
                  // prepassMs: scene begin to after the sky and depth prepass.
                  static constexpr const char* names[timing_marks]{"scenePassMs","uploadMs","rtUpdateMs","shadowMs","prepassMs","sceneMs",
-                     "denoiseMs","glowMs","fsrMs","postMs","presentCopyMs","totalMs"};
+                     "denoiseMs","glowMs","fsrMs","postMs","presentCopyMs","totalMs","opaqueMs","alphaMs","particleMs"};
                  std::cerr<<"Vulkan gpu timing frames=30";
                  for(unsigned i=0;i<timing_marks;++i)std::cerr<<' '<<names[i]<<'='<<timing_sum_[i]/30;
                  std::cerr<<'\n';
@@ -2320,18 +2323,21 @@ void set_particles(const ParticleFrame& frame)override {
     draw_scene(command_,false,scene_set,source.first(sky_end));
     const auto rest=source.subspan(sky_end);
     if(prepass_)draw_scene(command_,false,scene_set,rest,nullptr,nullptr,true);
-    mark(mark_prepass);
     const auto is_water=[](const DrawItem& d){return d.ocean;};
+    const std::size_t alpha_begin=std::size_t(std::find_if(rest.begin(),rest.end(),[&](const DrawItem& d){return d.alpha||is_water(d);})-rest.begin());
     std::size_t water_begin=rest.size();
     if(!options_.original_appearance&&std::any_of(rest.begin(),rest.end(),[&](const DrawItem& d){return d.visible&&is_water(d);}))
-        water_begin=std::size_t(std::find_if(rest.begin(),rest.end(),[&](const DrawItem& d){return d.alpha||is_water(d);})-rest.begin());
-    draw_scene(command_,false,scene_set,rest.first(water_begin));
+        water_begin=alpha_begin;
+    mark(mark_prepass);
+    draw_scene(command_,false,scene_set,rest.first(alpha_begin));
+    mark(mark_opaque);
     if(water_begin<rest.size()) {
         vkCmdEndRenderPass(command_);
         copy_water(command_,denoise_enabled_?raw_hdr_:hdr_[current]);
         begin_pass(command_,water_pass_,scene_fb_[current],render_extent_,false);
-        draw_scene(command_,false,scene_set,rest.subspan(water_begin));
     }
+    draw_scene(command_,false,scene_set,rest.subspan(alpha_begin));
+    mark(mark_alpha);
     // 0046ccf0 draws non-AfterHDR particles with the transparent list (glow input), then the hilite; 0046cbe0 draws
     // AfterHDR particles after the glow composite (0046fdb0 @470aed/@47183f).
     const auto draw_particles=[&](bool after_hdr) {
@@ -2348,6 +2354,7 @@ void set_particles(const ParticleFrame& frame)override {
         }
     };
     draw_particles(false);
+    mark(mark_particles);
     if(!contours_.empty()) {
         // Contour draw 0047e1xx: shells i=3,2,1 with c8 = (colour, sin(tick*.004)*.015 + i*.02).
         vkCmdBindPipeline(command_,VK_PIPELINE_BIND_POINT_GRAPHICS,contour_pipeline_);
