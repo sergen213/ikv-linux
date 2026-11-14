@@ -44,3 +44,8 @@ Reading: foliage GI/reflection rays (~2.7 ms) and the foliage sun ray's alpha-te
 opaque surfaces' GI/reflection rays through alpha-tested leaves cost ~2.5 ms (exp4). Each of these changes the image
 (not parity-checked); candidates for a look-preserving fix: sparse/half-rate foliage GI+reflection with the guided
 resolve filling (as sparse far GI does), and a cheaper alpha test for secondary rays crossing canopies.
+
+## Covering-alpha threshold sweep (hidden layers, inexact below 1.0; baseline 15.03-15.12 ms)
+0.98: 14.86 | 0.9: 14.70 | 0.75: 14.38 | 0.5: 13.92 ms. Even an aggressive (visibly lossy) 0.5 saves only ~1.1 ms:
+layer overdraw is not the main cost; the per-fragment rays of the visible foliage layer are. Drop the hidden-layer
+prepass; pursue sparse foliage GI/reflection and cheaper canopy alpha tests instead.

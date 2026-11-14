@@ -1,0 +1,8 @@
+thr0.98-ring/vk-user-nofg: gpu total=14.8596 scene=12.8587 shadow=0.0 opaque=6.4182 water=None cpu=1.2416 render=0.4302 frame=15.453
+thr0.98-ring sclk median MHz: 2753 n=221
+thr0.9-ring/vk-user-nofg: gpu total=14.7036 scene=12.6909 shadow=0.0 opaque=6.4825 water=None cpu=1.2296 render=0.4331 frame=15.2863
+thr0.9-ring sclk median MHz: 2735 n=222
+thr0.75-ring/vk-user-nofg: gpu total=14.3788 scene=12.3611 shadow=0.0 opaque=6.4485 water=None cpu=1.2161 render=0.4236 frame=14.9517
+thr0.75-ring sclk median MHz: 2732 n=222
+thr0.5-ring/vk-user-nofg: gpu total=13.9161 scene=11.9202 shadow=0.0 opaque=6.4742 water=None cpu=1.2154 render=0.4304 frame=14.403
+thr0.5-ring sclk median MHz: 2706 n=223
