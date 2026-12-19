@@ -1,5 +1,7 @@
 # İKV Linux
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/X4J02COYWB)
+
 An independent native client, launcher and self-hostable server for the Turkish online game **İstanbul Kıyamet Vakti (İKV)**, using your own copy of the original game files.
 
 ## What it is
